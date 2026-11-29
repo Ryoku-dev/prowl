@@ -23,7 +23,6 @@ import (
 )
 
 const (
-	claudeCodeVersion           = "2.1.257"
 	claudeCodeSystemInstruction = "You are Claude Code, Anthropic's official CLI for Claude."
 	claudeToolPrefix            = "_"
 	claudeBillingHeaderPrefix   = "x-anthropic-billing-header:"
@@ -89,7 +88,7 @@ func OAuthClient(base *http.Client, key string) *http.Client {
 // share it so the two request shapes never drift apart.
 func applyClaudeCodeHeaders(header http.Header, token string) {
 	header.Set("Authorization", "Bearer "+token)
-	header.Set("User-Agent", "claude-cli/"+claudeCodeVersion+" (external, cli)")
+	header.Set("User-Agent", "claude-cli/"+claudeCodeVersion()+" (external, cli)")
 	header.Set("anthropic-version", "2023-06-01")
 	header.Set("anthropic-beta", mergeBetas(header.Get("anthropic-beta")))
 	header.Set("anthropic-dangerous-direct-browser-access", "true")
@@ -527,9 +526,9 @@ func createClaudeBillingHeader(firstUser string) string {
 		}
 	}
 	seed := string(utf16.Decode(selected))
-	sum := sha256.Sum256([]byte("59cf53e54c78" + seed + claudeCodeVersion))
+	sum := sha256.Sum256([]byte("59cf53e54c78" + seed + claudeCodeVersion()))
 	suffix := hex.EncodeToString(sum[:2])[:3]
-	return fmt.Sprintf("%s cc_version=%s.%s; cc_entrypoint=cli; %s;", claudeBillingHeaderPrefix, claudeCodeVersion, suffix, cchPlaceholderText)
+	return fmt.Sprintf("%s cc_version=%s.%s; cc_entrypoint=cli; %s;", claudeBillingHeaderPrefix, claudeCodeVersion(), suffix, cchPlaceholderText)
 }
 
 func applyClaudeToolPrefix(name string) string {

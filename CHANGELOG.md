@@ -121,6 +121,10 @@ All notable changes are recorded here. The format follows
 - The installed Claude plugin manifest carries a bare semver version
   (`0.17.3`, not `v0.17.3`), so the plugin schema no longer rejects the
   whole plugin and its skills and commands load on a fresh install.
+- Claude subscription requests report the installed Claude Code version
+  (read once from `claude --version`) in the user agent and the billing
+  header, never older than 2.1.280, so Claude Opus 5.5 no longer fails with
+  "Claude Code 2.1.257 does not support this model".
 - Rotating the unified gateway key now refreshes every intact harness injection,
   and gateway startup repairs injections left on an older key. User-edited
   managed blocks stay untouched and setup reports their stale credential
