@@ -41,9 +41,8 @@ func Active(home, harness string) (bool, string) {
 func applyActivation(o Options, harness string) ([]writtenEntry, []string, string, error) {
 	switch harness {
 	case "claude":
-		// Claude Code's settings schema uses ANTHROPIC_BASE_URL and
-		// ANTHROPIC_MODEL together; claudeWriter already writes both on every
-		// injection, so activation requires no second mutation.
+		// claudeWriter writes ANTHROPIC_MODEL into the same env map it injects
+		// when Activate is set, so activation requires no second mutation.
 		return nil, nil, "claude is active on Prowl auto; restart claude to pick up settings", nil
 	case "codex":
 		// Codex's installed ~/.codex/config.toml schema uses the top-level

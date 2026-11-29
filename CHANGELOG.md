@@ -125,6 +125,9 @@ All notable changes are recorded here. The format follows
   (read once from `claude --version`) in the user agent and the billing
   header, never older than 2.1.280, so Claude Opus 5.5 no longer fails with
   "Claude Code 2.1.257 does not support this model".
+- Turning off Default to Prowl auto for Claude Code now works: connecting
+  Claude no longer pins `ANTHROPIC_MODEL=auto`, only activation does, and a
+  credential refresh keeps a pin an earlier connection wrote.
 - Rotating the unified gateway key now refreshes every intact harness injection,
   and gateway startup repairs injections left on an older key. User-edited
   managed blocks stay untouched and setup reports their stale credential

@@ -115,9 +115,6 @@ func TestRemoveKeepsHarnessDefaultEditedAfterActivation(t *testing.T) {
 
 func TestApplyWithoutActivateKeepsExistingDefaultSelection(t *testing.T) {
 	for _, tc := range activationCases() {
-		if tc.id == "claude" {
-			continue
-		}
 		t.Run(tc.id, func(t *testing.T) {
 			home := testHome(t)
 			path := tc.path(home)
@@ -134,16 +131,31 @@ func TestApplyWithoutActivateKeepsExistingDefaultSelection(t *testing.T) {
 	}
 }
 
-func TestClaudeInjectionRemainsActiveWithoutActivate(t *testing.T) {
+// TestClaudeDefaultSwitchTurnsOff walks the console's Default to Prowl auto
+// switch: on, then off as a remove and a non-activating re-inject.
+func TestClaudeDefaultSwitchTurnsOff(t *testing.T) {
 	home := testHome(t)
 	path := filepath.Join(home, ".claude", "settings.json")
 	writeActivationFixture(t, path, `{"theme":"dark"}`+"\n")
+	opts := optsFor(home, "claude")
+	opts.Activate = true
+	if _, err := Apply(opts, "claude"); err != nil {
+		t.Fatal(err)
+	}
+	if active, _ := Active(home, "claude"); !active {
+		t.Fatalf("activation did not select Prowl auto: %s", read(t, path))
+	}
+	if _, err := Remove(home, "claude"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Apply(optsFor(home, "claude"), "claude"); err != nil {
 		t.Fatal(err)
 	}
-	active, _ := Active(home, "claude")
-	if !active {
-		t.Fatal("Claude injection has always selected the routed model")
+	if active, _ := Active(home, "claude"); active {
+		t.Fatalf("Claude stayed on Prowl auto after the switch was turned off: %s", read(t, path))
+	}
+	if !strings.Contains(read(t, path), "ANTHROPIC_BASE_URL") {
+		t.Fatalf("turning the default off disconnected Claude: %s", read(t, path))
 	}
 }
 

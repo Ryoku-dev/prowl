@@ -9,7 +9,8 @@ import (
 // ── Claude Code ──────────────────────────────────────────────────────────────
 //
 // Claude Code reads ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / a model pin
-// from the `env` map in settings.json. The token goes as a bearer (ANTHROPIC_AUTH_TOKEN,
+// from the `env` map in settings.json. The pin is written only on activation;
+// without it Claude Code sends its own model ids, which the gateway routes. The token goes as a bearer (ANTHROPIC_AUTH_TOKEN,
 // not ..._API_KEY, which is sent as x-api-key); the gateway accepts both.
 // The model pin is the gateway's plain `auto` alias; using the harness provider
 // id here would ask the gateway for a model that does not exist.
@@ -21,15 +22,24 @@ type claudeWriter struct{}
 
 func (claudeWriter) apply(o Options) (Target, error) {
 	path := filepath.Join(o.Home, ".claude", "settings.json")
+	previous, err := loadRecord(o.Home)
+	if err != nil {
+		return Target{}, err
+	}
 	var entry writtenEntry
 	created, err := mergeJSONFile(o.tx, path, func(obj *object) error {
 		// mergeContainer records any pre-existing env var we overwrite and a
 		// non-object `env` it had to replace, so removal restores them.
-		entry = mergeContainer(obj, "env", []kv{
+		values := []kv{
 			{"ANTHROPIC_BASE_URL", json.RawMessage(jsonStr(claudeBaseURL(o.BaseURL)))},
 			{"ANTHROPIC_AUTH_TOKEN", json.RawMessage(jsonStr(o.Token))},
-			{"ANTHROPIC_MODEL", json.RawMessage(jsonStr("auto"))},
-		})
+		}
+		// A re-inject keeps a pin an earlier injection wrote and the user left
+		// alone, so refreshing credentials never changes the default.
+		if o.Activate || (ownsClaudePin(previous.Targets["claude"]) && jsonString(objectMember(obj, "env"), "ANTHROPIC_MODEL") == "auto") {
+			values = append(values, kv{"ANTHROPIC_MODEL", json.RawMessage(jsonStr("auto"))})
+		}
+		entry = mergeContainer(obj, "env", values)
 		return nil
 	})
 	if err != nil {
@@ -43,6 +53,15 @@ func (claudeWriter) apply(o Options) (Target, error) {
 		Note:   "claude now routes through the gateway; restart claude to pick up settings",
 		Ledger: []writtenEntry{entry}}
 	return t, nil
+}
+
+func ownsClaudePin(prior Target) bool {
+	for _, entry := range prior.Ledger {
+		if _, ok := entry.Nested["ANTHROPIC_MODEL"]; ok && entry.Container == "env" {
+			return true
+		}
+	}
+	return false
 }
 
 func claudeBaseURL(baseURL string) string {

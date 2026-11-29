@@ -43,7 +43,9 @@ func TestApplyThenRemoveIsByteExact(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Apply(optsFor(home, ""), "claude"); err != nil {
+	opts := optsFor(home, "")
+	opts.Activate = true
+	if _, err := Apply(opts, "claude"); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
 	after := read(t, path)
