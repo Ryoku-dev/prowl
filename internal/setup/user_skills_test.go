@@ -291,6 +291,28 @@ func TestUserSkillPlanFirstInstallChecksums(t *testing.T) {
 	}
 }
 
+// TestUserSkillManifestVersionIsBareSemver proves a v-prefixed build version
+// reaches the Claude plugin manifest as bare semver, which its schema requires.
+func TestUserSkillManifestVersionIsBareSemver(t *testing.T) {
+	opts := newUserOpts(t)
+	opts.Version = "v9.9.9"
+	mustApply(t, opts)
+	manifest := filepath.Join(opts.Home, userClientRoot("claude"), ".claude-plugin", "plugin.json")
+	raw, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatalf("read %s: %v", manifest, err)
+	}
+	var decoded struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatalf("decode %s: %v", manifest, err)
+	}
+	if decoded.Version != "9.9.9" {
+		t.Errorf("manifest version %q, want bare semver \"9.9.9\"", decoded.Version)
+	}
+}
+
 // TestUserSkillPlanAllCurrentIsNoOp proves a re-plan after a successful install
 // reports every asset as unchanged.
 func TestUserSkillPlanAllCurrentIsNoOp(t *testing.T) {

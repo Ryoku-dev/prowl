@@ -118,6 +118,9 @@ All notable changes are recorded here. The format follows
   Code (a bundled keyless provider).
 
 ### Fixed
+- The installed Claude plugin manifest carries a bare semver version
+  (`0.17.3`, not `v0.17.3`), so the plugin schema no longer rejects the
+  whole plugin and its skills and commands load on a fresh install.
 - Rotating the unified gateway key now refreshes every intact harness injection,
   and gateway startup repairs injections left on an older key. User-edited
   managed blocks stay untouched and setup reports their stale credential

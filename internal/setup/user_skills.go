@@ -438,7 +438,8 @@ func buildUserCandidates(opts UserInstallOptions) []userCandidate {
 	for _, client := range normalizeUserClients(opts.Clients) {
 		root := userClientRoot(client)
 		for _, asset := range skills.Native(nativeAssetClient(client)) {
-			content := strings.ReplaceAll(asset.Content, userVersionToken, opts.Version)
+			// The plugin schema rejects the whole manifest on a v-prefixed version.
+			content := strings.ReplaceAll(asset.Content, userVersionToken, strings.TrimPrefix(opts.Version, "v"))
 			out = append(out, userCandidate{
 				client:   client,
 				assetID:  client + ":" + asset.Path,
